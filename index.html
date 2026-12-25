@@ -77,6 +77,44 @@ const maps=[
  ['00122','1.2.0','21012','2.0.1','F012F'],
  ['22211','10002','0...1','21100','F201F']]
 const par=[20,26,35,42,48]
+let grace,credit,charged
+function lane(){
+ const v=105+level*22
+ const phase=((180-time)*v+115)%1200
+ const dir=phase<600?1:-1
+ const x=(dir===1?phase:1200-phase)-60
+ return {x,dir,y:320}
+}
+function rated(){return Math.max(0,Math.ceil(180-time)-credit)}
+function crossing(oldY){
+ const {x,y,dir}=lane()
+ if(p.n<4||grace>0)return
+ if(Math.hypot(x-p.x,y-p.y)<34){
+   const count=p.n===7?2:1
+   for(let j=0;j<count;j++){
+     const i=bag.indexOf(Math.max(...bag))
+     bag[i]--;p.n--
+     items.push({i,x:Math.max(40,Math.min(440,p.x+(j?48:-48))),y:405+j*40})
+   }
+   grace=1.5;charged=0
+   burst.push({x:Math.max(90,Math.min(390,p.x)),y:315,t,text:count+'個こぼれた！'})
+ }else if(!charged&&oldY>y&&p.y<=y&&(x-p.x)*dir>=38&&(x-p.x)*dir<=134){
+   charged=p.n===7?6:2
+   burst.push({x:p.x,y:310,t,text:'成功！ −'+charged+'秒'})
+ }
+}
+function drawLane(){
+ const {x,y,dir}=lane()
+ const safe=p.n<4||grace>0
+ box(0,y-15,480,30,0,'#92bdd650')
+ at(x,y,1,()=>{
+   c.scale(dir,1)
+   box(-134,-14,96,28,14,safe?'#a0c8da':'#ffb521')
+   for(let j=0;j<3;j++)label('↑',-116+30*j,0,21,white)
+   oval(0,0,20,20,safe?'#699fba':red);oval(0,-2,16,16,white)
+   label('»',0,-3,22,safe?'#699fba':red)
+ })
+}
 let bag,flowers,boost,earned,elapsed,records=[]
 try{records=JSON.parse(localStorage.hamStars||'[]')}catch{}
 function badge(i,x,y,n){
@@ -102,7 +140,7 @@ function help(){screen('help');button('あそぶ',240,580,250,58,select);back()}
 function play(){screen('play');button('Ⅱ',442,40,48,48,pause)}
 function pause(){screen('pause');button('つづける',240,380,260,58,play);button('やりなおす',240,470,260,55,()=>start(level));back()}
 function start(i){
-level=i;time=180;spin=0;burst=[];bag=[0,0,0];boost=0
+credit=charged=grace=0;level=i;time=180;spin=0;burst=[];bag=[0,0,0];boost=0
 p={x:240,y:674,vx:0,vy:0,n:0}
 houses=[70,240,410].map((x,i)=>({x,i,left:0}))
 items=[];flowers=[]
@@ -116,7 +154,7 @@ play()}
 function finish(win){
 screen(win?'win':'lost')
 if(win){
- elapsed=Math.ceil(180-time)
+ elapsed=rated()
  earned=1+Number(!flowers.length)+Number(elapsed<=par[level])
  records[level]=Math.max(records[level]||0,earned)
  try{localStorage.hamStars=JSON.stringify(records)}catch{}
@@ -124,7 +162,7 @@ if(win){
  unlocked=Math.max(unlocked,level+1);save()}
 button(win?level===4?'きせかえ':'次のステージ':'もう一度',240,540,270,60,win&&level===4?dress:()=>start(level+Number(win)));back()}
 function update(dt){
-time-=dt;if(time<=0)return finish(false)
+const oldY=p.y;grace=Math.max(0,grace-dt);time-=dt;if(time<=0)return finish(false)
 let dx=Number(!!(keys.ArrowRight||keys.d))-Number(!!(keys.ArrowLeft||keys.a)),dy=Number(!!(keys.ArrowDown||keys.s))-Number(!!(keys.ArrowUp||keys.w))
 if(target){dx=target.x-p.x;dy=target.y-p.y}
 let len=Math.max(Math.hypot(dx,dy),target?36:1),speed=p.n===7?410:230-16*p.n
@@ -136,6 +174,7 @@ let f=1-Math.exp(-dt*(level===2?3.6:18))
 p.vx+=(speed*dx/len-p.vx)*f;p.vy+=(speed*dy/len-p.vy)*f
 let belt=level===4&&Math.abs(p.y-447)<44?90:0
 p.x=Math.max(32,Math.min(448,p.x+(p.vx+belt)*dt));p.y=Math.max(198,Math.min(692,p.y+p.vy*dt))
+crossing(oldY)
 if(p.n===7)spin+=dt*Math.hypot(p.vx,p.vy)/32;else spin=0
 items=items.filter(g=>{
 if(p.n===7||Math.hypot(g.x-p.x,g.y-p.y)>42)return true
@@ -146,8 +185,9 @@ flowers=flowers.filter(g=>{
  return false
 })
 for(let h of houses)if(bag[h.i]&&Math.hypot(h.x-p.x,198-p.y)<59){
+ const bonus=charged;credit+=bonus;charged=0
  let n=bag[h.i];bag[h.i]=0;p.n-=n;h.left-=n
- burst.push({x:h.x,y:201,t,text:n+'個お届け！'})
+ burst.push({x:h.x,y:201,t,text:bonus?'−'+bonus+'秒 確定！':n+'個お届け！'})
  if(!houses.some(h=>h.left))return finish(true)
 }
 }
@@ -200,10 +240,11 @@ for(let i=0;i<unlocked;i++)star(180+i*30,728,.9)
 }else if(game){
 label('STAGE '+(level+1)+'   '+stages[level],145,36,19,white)
 label(Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0'),361,36,24,gold)
-label(p.n===7?'まんまるダッシュ！ 同じ印の家へ':boost?'キャンディで加速！':['箱と同じ印の家に届けよう！','中央のキャンディで加速！','氷の上はすべるよ','深雪は7個で転がると速いよ','ベルトの上は右に流れるよ'][level],240,83,17,cream)
+label(charged?'配達で記録 −'+charged+'秒！':grace?'落とした箱を拾い直せるよ！':p.n>=4?'雪玉をよけて金の帯を↑通過で −'+(p.n===7?6:2)+'秒':p.n===3?'3個まで安全！ 4個から雪玉に注意':boost?'キャンディで加速！':['箱と同じ印の家に届けよう！','中央のキャンディで加速！','氷の上はすべるよ','深雪は7個で転がると速いよ','ベルトの上は右に流れるよ'][level],240,83,17,cream)
 if(level===4){box(0,403,480,88,0,'#bc947b');for(let i=0;i<9;i++)label('»',i*60+t*90%60,447,36,cream)}
 if(level===3){box(79,410,322,76,32,white);pine(22,486,.86);pine(458,486,.86);label('深雪',240,423,15,'#507ca4')}
 if(level===1){box(160,414,160,68,32,'#ff94a8');label('»  🍬  »',240,448,28,white)}
+drawLane()
 for(let g of flowers)flower(g.x,g.y)
 if(level===1)for(let i=0;i<6;i++){oval(i%2*468+6,270+i*76,23,23,white);star(i%2*468+6,270+i*76,1.5)}
 houses.forEach((h,i)=>house(h.x,194,i,h.left))
@@ -222,18 +263,18 @@ box(10,711,460,44,22,'#18325a')
 label('ほっぺ '+p.n+'/7',69,733,17,cream)
 bag.forEach((n,i)=>badge(i,150+54*i,733,n))
 flower(302,733);label((2-flowers.length)+'/2',340,733,16,cream)
-label('★ '+Math.ceil(180-time)+'/'+par[level]+'秒',411,733,14,180-time<=par[level]?gold:white)
+label('★ '+rated()+'/'+par[level]+'秒',411,733,14,rated()<=par[level]?gold:white)
 }else{
 box(23,98,434,620,36,'#fff9e9f5')
 label(({room:'もちまるのおうち',help:'あそびかた',select:'ステージを選ぼう',dress:'きせかえ',pause:'ひとやすみ',lost:'時間切れ！',win:level===4?'クリスマスパーティー！':'お届け完了！'})[mode],240,163,31,red)
 if(mode==='room'){oval(240,338,163,18,'#c5e1fc');at(240,335,1.24,()=>house(0,0,0));ornaments(240,335,1.24);if(!unlocked)label('クリアすると飾りが増えるよ',240,361,16)}
-if(mode==='help')['タッチ・矢印キー・WASDで移動','箱を拾い、同じ印の家に届けよう','家の数字は残りの数。7個で加速！','★ 3分以内にすべて配達','★ ひまわりを2つ集めてクリア','★ 各面の目標タイム以内にクリア'].forEach((s,i)=>label(s,240,247+i*46,19))
+if(mode==='help')['タッチ・矢印キー・WASDで移動','箱を拾い、同じ印の家に届けよう','3個まで安全。4個から雪玉に注意','当たると1個、満タンなら2個落下','金の帯を上に抜けて配達で記録−2秒','7個なら転がって加速＆短縮は−6秒','★ 3分以内にすべて配達','★ ひまわりを2つ集めてクリア','★ 各面の目標タイム以内にクリア'].forEach((s,i)=>label(s,240,215+i*38,18))
 if(mode==='dress')hamster(240,310,1.6,3)
 if(mode==='win'||mode==='lost'){
 hamster(240,325+6*Math.sin(t*6),1.75,2)
 if(mode==='win'){label('★'.repeat(earned)+'☆'.repeat(3),240,212,30,'#df8b16')
- label(elapsed+'秒 / 目標'+par[level]+'秒　ひまわり '+(2-flowers.length)+'/2',240,440,18)
- label('衣装：'+hats[level+1],240,475,18);if(level===4){hamster(90,359,.85,3);hamster(390,359,.85,3)}}
+ label('記録 '+elapsed+'秒 / 目標'+par[level]+'秒　ひまわり '+(2-flowers.length)+'/2',240,440,18)
+ label('短縮 −'+credit+'秒　衣装：'+hats[level+1],240,475,18);if(level===4){hamster(90,359,.85,3);hamster(390,359,.85,3)}}
 else label('お届けできた数  '+(goal-items.length-p.n)+' / '+goal,240,450,22)
 }
 if(mode==='pause')hamster(240,270,1,2)
