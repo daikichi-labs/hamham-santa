@@ -67,8 +67,22 @@ oval(0,0,57,10,'#31578833');box(-39,-58,78,60,6,['#d76e52','#388e94','#ab6fa0'][
 path('M-49 -49 L0 -90 49 -49Z','#64394a');path('M-48 -51 L0 -91 48 -51',white,12)
 box(-12,-31,24,33,9,ink)
 for(let k of [-1,1]){box(k*25-8,-35,16,20,4,gold);box(k*25-1,-35,2,20,0,cream)}
-if(left!==undefined){box(-20,-69,40,28,14,left?red:green);label(left||'✓',0,-55,18,white)}
+if(left!==undefined){if(left)badge(i,0,-55,left);else label('✓',0,-55,24,white)}
 })}
+const colors=['#be2741','#076b60','#7143ae'],marks=['♥','◆','★']
+const maps=[
+ ['0.1.2','0.1.2','0.1.2','.....','F...F'],
+ ['00.22','.111.','2...0','.111.','F2.0F'],
+ ['21012','1...0','02.20','2...1','F101F'],
+ ['00122','1.2.0','21012','2.0.1','F012F'],
+ ['22211','10002','0...1','21100','F201F']]
+const par=[20,26,35,42,48]
+let bag,flowers,boost,earned,elapsed,records=[]
+try{records=JSON.parse(localStorage.hamStars||'[]')}catch{}
+function badge(i,x,y,n){
+ box(x-24,y-14,48,28,14,colors[i])
+ label(marks[i]+' '+n,x,y,16,white)
+}
 let mode='home',level=0,t=0,p,items,houses,time,goal,keys={},target,spin,burst=[]
 function screen(m){mode=m;ui.replaceChildren();target=null;keys={}}
 function button(str,x,y,w,h,fn){let b=document.createElement('button');b.textContent=str;b.style.cssText='left:'+x/4.8+'%;top:'+y/7.6+'%;width:'+w/4.8+'%;height:'+h/7.6+'%';b.onclick=fn;ui.append(b)}
@@ -82,26 +96,42 @@ ui.lastChild.style.opacity=i>=unlocked?.5:1
 })
 back()}
 function back(){button('もどる',240,671,176,48,home)}
-function select(){screen('select');stages.forEach((name,i)=>{button((i<=unlocked?i+1:'🔒')+'　'+name+(i<unlocked?' ✓':''),240,244+i*75,346,55,()=>start(i));ui.lastChild.disabled=i>unlocked;ui.lastChild.style.opacity=i>unlocked?.55:1});back()}
+function select(){screen('select');stages.forEach((name,i)=>{button((i<=unlocked?i+1:'🔒')+'　'+name+(records[i]?' '+'★'.repeat(records[i]):i<unlocked?' ✓':''),240,244+i*75,400,55,()=>start(i));ui.lastChild.disabled=i>unlocked;ui.lastChild.style.opacity=i>unlocked?.55:1});back()}
 function dress(){screen('dress');hats.forEach((name,i)=>{button((i>unlocked?'🔒 ':i===hat?'✓ ':'')+name,145+i%2*190,443+Math.floor(i/2)*68,182,48,()=>{hat=i;save();dress()});ui.lastChild.disabled=i>unlocked;ui.lastChild.style.opacity=i>unlocked?.55:1});back()}
 function help(){screen('help');button('あそぶ',240,580,250,58,select);back()}
 function play(){screen('play');button('Ⅱ',442,40,48,48,pause)}
 function pause(){screen('pause');button('つづける',240,380,260,58,play);button('やりなおす',240,470,260,55,()=>start(level));back()}
 function start(i){
-level=i;time=180;goal=9+i*3;spin=0;burst=[]
+level=i;time=180;spin=0;burst=[];bag=[0,0,0];boost=0
 p={x:240,y:674,vx:0,vy:0,n:0}
-houses=[70,240,410].map(x=>({x,left:goal/3}))
-items=Array.from({length:goal},(_,j)=>({x:48+95*((j*3+i)%5)+14*Math.sin(j),y:284+83*Math.floor(j/5)+16*Math.cos(j),i:j}))
+houses=[70,240,410].map((x,i)=>({x,i,left:0}))
+items=[];flowers=[]
+maps[i].forEach((row,r)=>[...row].forEach((ch,k)=>{
+ let pos={x:52+k*94,y:278+r*85}
+ if(ch==='F')flowers.push(pos)
+ else if(ch!=='.'){items.push({...pos,i:+ch});houses[+ch].left++}
+}))
+goal=items.length
 play()}
 function finish(win){
 screen(win?'win':'lost')
-if(win){unlocked=Math.max(unlocked,level+1);save()}
+if(win){
+ elapsed=Math.ceil(180-time)
+ earned=1+Number(!flowers.length)+Number(elapsed<=par[level])
+ records[level]=Math.max(records[level]||0,earned)
+ try{localStorage.hamStars=JSON.stringify(records)}catch{}
+ button('もう一度',240,612,176,44,()=>start(level))
+ unlocked=Math.max(unlocked,level+1);save()}
 button(win?level===4?'きせかえ':'次のステージ':'もう一度',240,540,270,60,win&&level===4?dress:()=>start(level+Number(win)));back()}
 function update(dt){
 time-=dt;if(time<=0)return finish(false)
 let dx=Number(!!(keys.ArrowRight||keys.d))-Number(!!(keys.ArrowLeft||keys.a)),dy=Number(!!(keys.ArrowDown||keys.s))-Number(!!(keys.ArrowUp||keys.w))
 if(target){dx=target.x-p.x;dy=target.y-p.y}
 let len=Math.max(Math.hypot(dx,dy),target?36:1),speed=p.n===7?410:230-16*p.n
+boost=Math.max(0,boost-dt)
+if(level===1&&Math.abs(p.y-448)<34&&Math.abs(p.x-240)<80)boost=1.4
+if(boost)speed=Math.max(365,speed)
+if(level===3&&p.n<7&&Math.abs(p.y-448)<38&&Math.abs(p.x-240)<161)speed*=.34
 let f=1-Math.exp(-dt*(level===2?3.6:18))
 p.vx+=(speed*dx/len-p.vx)*f;p.vy+=(speed*dy/len-p.vy)*f
 let belt=level===4&&Math.abs(p.y-447)<44?90:0
@@ -109,10 +139,21 @@ p.x=Math.max(32,Math.min(448,p.x+(p.vx+belt)*dt));p.y=Math.max(198,Math.min(692,
 if(p.n===7)spin+=dt*Math.hypot(p.vx,p.vy)/32;else spin=0
 items=items.filter(g=>{
 if(p.n===7||Math.hypot(g.x-p.x,g.y-p.y)>42)return true
-p.n++;burst.push({x:g.x,y:g.y,t,text:'+1'});return false})
-for(let h of houses)if(h.left&&p.n&&Math.hypot(h.x-p.x,198-p.y)<59){
-let n=Math.min(h.left,p.n);p.n-=n;h.left-=n;burst.push({x:h.x,y:201,t,text:n+'個お届け！'})
-if(!houses.some(h=>h.left))return finish(true)}
+bag[g.i]++;p.n++;burst.push({x:g.x,y:g.y,t,text:'+1'});return false})
+flowers=flowers.filter(g=>{
+ if(Math.hypot(g.x-p.x,g.y-p.y)>38)return true
+ burst.push({...g,t,text:'ひまわり！'})
+ return false
+})
+for(let h of houses)if(bag[h.i]&&Math.hypot(h.x-p.x,198-p.y)<59){
+ let n=bag[h.i];bag[h.i]=0;p.n-=n;h.left-=n
+ burst.push({x:h.x,y:201,t,text:n+'個お届け！'})
+ if(!houses.some(h=>h.left))return finish(true)
+}
+}
+function flower(x,y){
+ for(let k=0;k<10;k++)oval(x+13*Math.cos(k*.628),y+13*Math.sin(k*.628),7,7,'#ffbc17')
+ oval(x,y,10,10,ink)
 }
 function scene(game){
 let bg=c.createLinearGradient(0,0,0,760)
@@ -159,29 +200,40 @@ for(let i=0;i<unlocked;i++)star(180+i*30,728,.9)
 }else if(game){
 label('STAGE '+(level+1)+'   '+stages[level],145,36,19,white)
 label(Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0'),361,36,24,gold)
-label(['箱を拾って、数字のある家へ！','甘い雪道を走ろう','氷の上はすべるよ','ツリーの間を抜けよう','ベルトの上は右に流れるよ'][level],240,83,17,cream)
+label(p.n===7?'まんまるダッシュ！ 同じ印の家へ':boost?'キャンディで加速！':['箱と同じ印の家に届けよう！','中央のキャンディで加速！','氷の上はすべるよ','深雪は7個で転がると速いよ','ベルトの上は右に流れるよ'][level],240,83,17,cream)
 if(level===4){box(0,403,480,88,0,'#bc947b');for(let i=0;i<9;i++)label('»',i*60+t*90%60,447,36,cream)}
-if(level===3){pine(147,408,1.5);pine(338,568,1.5)}
+if(level===3){box(79,410,322,76,32,white);pine(22,486,.86);pine(458,486,.86);label('深雪',240,423,15,'#507ca4')}
+if(level===1){box(160,414,160,68,32,'#ff94a8');label('»  🍬  »',240,448,28,white)}
+for(let g of flowers)flower(g.x,g.y)
 if(level===1)for(let i=0;i<6;i++){oval(i%2*468+6,270+i*76,23,23,white);star(i%2*468+6,270+i*76,1.5)}
 houses.forEach((h,i)=>house(h.x,194,i,h.left))
-for(let g of items)gift(g.x,g.y+3*Math.sin(t*4+g.i),1,g.i)
+for(let g of items){
+ let y=g.y+3*Math.sin(t*4+g.i)
+ gift(g.x,y,1.15,g.i)
+ oval(g.x,y+5,12,12,white);label(marks[g.i],g.x,y+5,17,colors[g.i])
+}
+houses.forEach(h=>{if(bag[h.i])label('▼',h.x,219+4*Math.sin(t*5),21,colors[h.i],4)})
 if(target){oval(target.x,target.y,12,12,'#5091bb88');oval(target.x,target.y,6,6,white)}
 oval(p.x,p.y+23,28,7,'#36567844')
 hamster(p.x,p.y+2*Math.sin(t*12),.59,p.n,spin)
 burst=burst.filter(b=>t-b.t<.7)
 for(let b of burst)label(b.text,b.x,b.y-55*(t-b.t),20,red,5)
 box(10,711,460,44,22,'#18325a')
-label(p.n===7?'まんまる！ 7/7':'ほっぺ  '+p.n+' / 7',122,732,19,gold)
-label('お届け  '+(goal-items.length-p.n)+' / '+goal,349,732,19,white)
+label('ほっぺ '+p.n+'/7',69,733,17,cream)
+bag.forEach((n,i)=>badge(i,150+54*i,733,n))
+flower(302,733);label((2-flowers.length)+'/2',340,733,16,cream)
+label('★ '+Math.ceil(180-time)+'/'+par[level]+'秒',411,733,14,180-time<=par[level]?gold:white)
 }else{
 box(23,98,434,620,36,'#fff9e9f5')
 label(({room:'もちまるのおうち',help:'あそびかた',select:'ステージを選ぼう',dress:'きせかえ',pause:'ひとやすみ',lost:'時間切れ！',win:level===4?'クリスマスパーティー！':'お届け完了！'})[mode],240,163,31,red)
 if(mode==='room'){oval(240,338,163,18,'#c5e1fc');at(240,335,1.24,()=>house(0,0,0));ornaments(240,335,1.24);if(!unlocked)label('クリアすると飾りが増えるよ',240,361,16)}
-if(mode==='help')['矢印キー・WASDで移動','スマホは行きたい場所をタッチ','箱に近づくとほっぺに入るよ','7個集めると転がって加速！','家の数字はあと何個必要かだよ','3分以内に全部届けよう'].forEach((s,i)=>label(s,240,247+i*46,19))
+if(mode==='help')['タッチ・矢印キー・WASDで移動','箱を拾い、同じ印の家に届けよう','家の数字は残りの数。7個で加速！','★ 3分以内にすべて配達','★ ひまわりを2つ集めてクリア','★ 各面の目標タイム以内にクリア'].forEach((s,i)=>label(s,240,247+i*46,19))
 if(mode==='dress')hamster(240,310,1.6,3)
 if(mode==='win'||mode==='lost'){
 hamster(240,325+6*Math.sin(t*6),1.75,2)
-if(mode==='win'){label(hats[level+1]+'の衣装をゲット！',240,455,21);if(level===4){hamster(90,359,.85,3);hamster(390,359,.85,3)}}
+if(mode==='win'){label('★'.repeat(earned)+'☆'.repeat(3),240,212,30,'#df8b16')
+ label(elapsed+'秒 / 目標'+par[level]+'秒　ひまわり '+(2-flowers.length)+'/2',240,440,18)
+ label('衣装：'+hats[level+1],240,475,18);if(level===4){hamster(90,359,.85,3);hamster(390,359,.85,3)}}
 else label('お届けできた数  '+(goal-items.length-p.n)+' / '+goal,240,450,22)
 }
 if(mode==='pause')hamster(240,270,1,2)
@@ -202,3 +254,4 @@ function frame(ms){let dt=Math.min(.05,(ms-last)/1000);last=ms;t+=dt;if(mode==='
 home();requestAnimationFrame(frame)
 </script>
 </html>
+
