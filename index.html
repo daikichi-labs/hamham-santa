@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>はむはむサンタと聖夜のひまわり</title>
+<style>
+body{margin:0;display:grid;place-items:center;height:100dvh;background:radial-gradient(ellipse,#356185,#101c40);font-family:system-ui,sans-serif}
+main{position:relative;width:min(100vw,63.1579dvh);container-type:inline-size;box-shadow:0 0 80px #07143188;overflow:hidden;border-radius:24px}
+canvas{width:100%;display:block;touch-action:none}
+button{position:absolute;transform:translate(-50%,-50%);border:solid .65cqw white;background:#fff6df;color:#573342;border-radius:10cqw;font:bold 4cqw system-ui;box-shadow:0 1cqw #94614e,0 2cqw 3cqw #28467744;cursor:pointer;white-space:nowrap}
+button:first-child{background:linear-gradient(#ff6464,#db2744);color:white;font-size:5cqw;box-shadow:0 1.2cqw #961e3b,0 2cqw 3cqw #28467744}
+button:active{translate:0 .7cqw}
+@media(max-aspect-ratio: 12/19){main{border-radius:0}}
+</style>
+<main><canvas width="960" height="1520" aria-label="プレゼントを集めて家に届けよう"></canvas><div id="ui"></div></main>
+<script>
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),ui=document.querySelector('#ui')
+c.scale(2,2)
+const cream='#fff9e9',ink='#512e35',red='#ed374e',gold='#ffcd48',green='#168576',white='#fff'
+const stages=['雪降るお庭','お菓子の街','キラキラ氷の湖','巨大クリスマスツリー','サンタの工房']
+const hats=['サンタ','トナカイ','雪だるま','ツリー','クッキー','黄金のひまわり']
+let decor=0;try{decor=+localStorage.hamDecor||0}catch{}
+let unlocked=0,hat=0
+try{unlocked=+localStorage.hamClear||0;hat=+localStorage.hamHat||0}catch{}
+function save(){try{localStorage.hamClear=unlocked;localStorage.hamHat=hat;localStorage.hamDecor=decor}catch{}}
+function oval(x,y,w,h,color){c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()}
+function box(x,y,w,h,r,color){c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function path(d,color,width=0){let p=new Path2D(d);c.lineJoin=c.lineCap='round';if(width){c.strokeStyle=color;c.lineWidth=width;c.stroke(p)}else{c.fillStyle=color;c.fill(p)}}
+function at(x,y,s,draw,a=0){c.save();c.translate(x,y);c.scale(s,s);c.rotate(a);draw();c.restore()}
+function label(str,x,y,size,color=ink,border=0){c.font='900 '+size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';if(border){c.strokeStyle=cream;c.lineWidth=border;c.strokeText(str,x,y)}c.fillStyle=color;c.fillText(str,x,y)}
+function star(x,y,s){at(x,y,s,()=>path('M0 -12 L4 -4 12 -3 6 3 7 11 0 7 -7 11 -6 3 -12 -3 -4 -4Z',gold))}
+function gift(x,y,s,i){at(x,y,s,()=>{
+let col=[red,green,'#9264cd'][i%3]
+oval(0,16,21,6,'#37659a38')
+box(-16,-9,32,26,4,col);box(-18,-11,36,10,3,col);box(-16,-3,32,4,0,gold);box(-3,-11,6,28,0,gold)
+path('M0 -10 Q-17 -12 -10 -19 Q-5 -22 0 -10 Q17 -12 10 -19 Q5 -22 0 -10',gold,4)
+})}
+function hamster(x,y,s,n,a=0){at(x,y,s,()=>{
+let fur='#efa359',pink='#ff9d98',col=[red,'#995035','#4c8dc3',green,'#bd6934','#ee9220'][hat]
+for(let k of [-1,1]){
+oval(k*22,40,13,8,pink);oval(k*32,-29,17,18,fur);oval(k*32,-30,11,11,pink)}
+oval(0,15,44,32,fur);oval(0,21,33,25,cream)
+box(-43,16,86,12,6,col);box(13,22,12,20,5,col)
+oval(0,-4,48,37,fur)
+oval(0,5,18,27,cream)
+for(let k of [-1,1]){
+oval(k*26,7,23+n*1.6,20+n*.6,cream)
+oval(k*(32+n),9,8,4,pink)
+oval(k*20,-3,5.4,Math.sin(t*2)>.99?.7:7,ink)
+if(Math.sin(t*2)<=.99)oval(k*20-1,-6,2,2,white)
+oval(k*15,30,7,6,'#ffc3a7')}
+path('M-6 10 Q-3 15 0 10 Q3 15 6 10',ink,1.7);oval(0,7,3.5,2.4,ink)
+if(hat===1){for(let k of [-1,1])at(k*19,-31,1,()=>path('M0 0 V-28 M0 -13 L12 -23',col,6),k*.3);oval(0,7,5,4,red)}
+else if(hat===5){for(let i=0;i<12;i++)at(0,-40,1,()=>oval(0,15,5,10,gold),i*.524);oval(0,-40,12,12,ink)}
+else{path('M-30 -31 Q-16 -78 14 -61 Q28 -56 37 -42 L17 -45 29 -31Z',col)
+oval(37,-43,10,10,white);path('M-30 -30 Q0 -40 28 -30',white,11);if(hat)star(0,-49,.8)}
+},a)}
+function pine(x,y,s){at(x,y,s,()=>{
+box(-5,-20,10,23,2,ink)
+for(let j=0;j<3;j++)at(0,-9-j*21,1-j*.15,()=>{
+path('M0 -52 L34 -6 Q0 9 -34 -6Z','#196071')
+path('M0 -53 L29 -14 Q18 -6 8 -13 Q-5 -4 -13 -13 Q-24 -9 -29 -14Z','#ecfaff')
+oval(10,-9,3,3,j%2?red:gold);oval(-16,-6,3,3,gold)})
+star(0,-92,.8)})}
+function house(x,y,i,left){at(x,y,1,()=>{
+oval(0,0,57,10,'#31578833');box(-39,-58,78,60,6,['#d76e52','#388e94','#ab6fa0'][i])
+path('M-49 -49 L0 -90 49 -49Z','#64394a');path('M-48 -51 L0 -91 48 -51',white,12)
+box(-12,-31,24,33,9,ink)
+for(let k of [-1,1]){box(k*25-8,-35,16,20,4,gold);box(k*25-1,-35,2,20,0,cream)}
+if(left!==undefined){box(-20,-69,40,28,14,left?red:green);label(left||'✓',0,-55,18,white)}
+})}
+let mode='home',level=0,t=0,p,items,houses,time,goal,keys={},target,spin,burst=[]
+function screen(m){mode=m;ui.replaceChildren();target=null;keys={}}
+function button(str,x,y,w,h,fn){let b=document.createElement('button');b.textContent=str;b.style.cssText='left:'+x/4.8+'%;top:'+y/7.6+'%;width:'+w/4.8+'%;height:'+h/7.6+'%';b.onclick=fn;ui.append(b)}
+function home(){screen('home');button('▶　あそぶ',240,587,298,66,select);button('きせかえ',98,674,128,50,dress);button('あそびかた',382,674,140,50,help);button('おうち',236,674,128,50,room)}
+function room(){
+screen('room')
+;['もみの木','星飾り','贈り物','雪だるま','イルミネーション'].forEach((name,i)=>{
+button((i>=unlocked?'🔒 ':decor&(1<<i)?'✓ ':'')+name,240,399+i*50,300,39,()=>{decor^=1<<i;save();room()})
+ui.lastChild.disabled=i>=unlocked
+ui.lastChild.style.opacity=i>=unlocked?.5:1
+})
+back()}
+function back(){button('もどる',240,671,176,48,home)}
+function select(){screen('select');stages.forEach((name,i)=>{button((i<=unlocked?i+1:'🔒')+'　'+name+(i<unlocked?' ✓':''),240,244+i*75,346,55,()=>start(i));ui.lastChild.disabled=i>unlocked;ui.lastChild.style.opacity=i>unlocked?.55:1});back()}
+function dress(){screen('dress');hats.forEach((name,i)=>{button((i>unlocked?'🔒 ':i===hat?'✓ ':'')+name,145+i%2*190,443+Math.floor(i/2)*68,182,48,()=>{hat=i;save();dress()});ui.lastChild.disabled=i>unlocked;ui.lastChild.style.opacity=i>unlocked?.55:1});back()}
+function help(){screen('help');button('あそぶ',240,580,250,58,select);back()}
+function play(){screen('play');button('Ⅱ',442,40,48,48,pause)}
+function pause(){screen('pause');button('つづける',240,380,260,58,play);button('やりなおす',240,470,260,55,()=>start(level));back()}
+function start(i){
+level=i;time=180;goal=9+i*3;spin=0;burst=[]
+p={x:240,y:674,vx:0,vy:0,n:0}
+houses=[70,240,410].map(x=>({x,left:goal/3}))
+items=Array.from({length:goal},(_,j)=>({x:48+95*((j*3+i)%5)+14*Math.sin(j),y:284+83*Math.floor(j/5)+16*Math.cos(j),i:j}))
+play()}
+function finish(win){
+screen(win?'win':'lost')
+if(win){unlocked=Math.max(unlocked,level+1);save()}
+button(win?level===4?'きせかえ':'次のステージ':'もう一度',240,540,270,60,win&&level===4?dress:()=>start(level+Number(win)));back()}
+function update(dt){
+time-=dt;if(time<=0)return finish(false)
+let dx=Number(!!(keys.ArrowRight||keys.d))-Number(!!(keys.ArrowLeft||keys.a)),dy=Number(!!(keys.ArrowDown||keys.s))-Number(!!(keys.ArrowUp||keys.w))
+if(target){dx=target.x-p.x;dy=target.y-p.y}
+let len=Math.max(Math.hypot(dx,dy),target?36:1),speed=p.n===7?410:230-16*p.n
+let f=1-Math.exp(-dt*(level===2?3.6:18))
+p.vx+=(speed*dx/len-p.vx)*f;p.vy+=(speed*dy/len-p.vy)*f
+let belt=level===4&&Math.abs(p.y-447)<44?90:0
+p.x=Math.max(32,Math.min(448,p.x+(p.vx+belt)*dt));p.y=Math.max(198,Math.min(692,p.y+p.vy*dt))
+if(p.n===7)spin+=dt*Math.hypot(p.vx,p.vy)/32;else spin=0
+items=items.filter(g=>{
+if(p.n===7||Math.hypot(g.x-p.x,g.y-p.y)>42)return true
+p.n++;burst.push({x:g.x,y:g.y,t,text:'+1'});return false})
+for(let h of houses)if(h.left&&p.n&&Math.hypot(h.x-p.x,198-p.y)<59){
+let n=Math.min(h.left,p.n);p.n-=n;h.left-=n;burst.push({x:h.x,y:201,t,text:n+'個お届け！'})
+if(!houses.some(h=>h.left))return finish(true)}
+}
+function scene(game){
+let bg=c.createLinearGradient(0,0,0,760)
+bg.addColorStop(0,'#101e4f');bg.addColorStop(.5,'#538ccb');bg.addColorStop(1,'#f2fcff')
+c.fillStyle=bg;c.fillRect(0,0,480,760)
+for(let i=1;i<65;i++)oval(i*137%480,i*53%335,1,1,cream)
+if(!game){
+for(let r=64;r>30;r-=8)oval(386,232,r,r,'#ffe28014')
+oval(386,232,32,32,'#fff2ba')
+for(let i=0;i<15;i++)pine(i*36,365,1+Math.sin(i)*.4)
+}
+let y=game?178:360
+oval(230,y+560,940,580,game?['#def2ff','#ffe7de','#afdef6','#d5f2e9','#fbe8d5'][level]:'#e1f2ff')
+for(let i=0;i<60;i++)oval(i*179%480,y+i*47%560,5,2,'#ffffff88')
+if(!game){
+house(89,371,0);ornaments(89,371,.52);house(378,362,1)
+pine(18,428,2.1);pine(460,430,1.9)
+for(let i=0;i<2;i++)at(i*480,0,1,()=>{
+if(i)c.scale(-1,1)
+path('M0 86 Q52 17 181 -4','#153f45',6)
+for(let j=0;j<7;j++){let x=j*24,y=79-18*j+j*j*.85;oval(x,y,11,11,'#ffdf7644');oval(x,y,6,7,[gold,'#ff7475','#79efcc'][j%3])}})
+}}
+function ornaments(x,y,s){at(x,y,s,()=>{
+if(decor&1)pine(-93,0,1.25)
+if(decor&2)star(0,-108,1.4)
+if(decor&4)gift(-50,-4,.85,0)
+if(decor&8){oval(78,-18,23,22,white);oval(78,-48,17,17,white);for(let k of [-1,1])oval(78+k*6,-51,2,2,ink);oval(78,-44,4,3,'orange')}
+if(decor&16)for(let i=-4;i<=4;i++)oval(i*10,-45-Math.abs(i)*1.5,4,4,[red,gold,green][(i+6)%3])
+})}
+function draw(){
+let game=mode==='play'
+scene(game)
+if(mode==='home'){
+label('H A M  H A M   S A N T A',240,54,14,gold)
+label('はむはむサンタ',240,126,56,'#8f263b',13)
+label('はむはむサンタ',240,121,56,red,9)
+label('と 聖夜のひまわり',240,187,26,cream)
+star(105,186,.8);star(375,186,.8)
+oval(240,497,131,20,'#689dd74d')
+hamster(240,387+3*Math.sin(t*3),2.28,4)
+gift(87,481,2,1);gift(397,473,2.4,0);gift(349,508,1.35,2)
+gift(238,463,1.6,0)
+for(let i=0;i<unlocked;i++)star(180+i*30,728,.9)
+}else if(game){
+label('STAGE '+(level+1)+'   '+stages[level],145,36,19,white)
+label(Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0'),361,36,24,gold)
+label(['箱を拾って、数字のある家へ！','甘い雪道を走ろう','氷の上はすべるよ','ツリーの間を抜けよう','ベルトの上は右に流れるよ'][level],240,83,17,cream)
+if(level===4){box(0,403,480,88,0,'#bc947b');for(let i=0;i<9;i++)label('»',i*60+t*90%60,447,36,cream)}
+if(level===3){pine(147,408,1.5);pine(338,568,1.5)}
+if(level===1)for(let i=0;i<6;i++){oval(i%2*468+6,270+i*76,23,23,white);star(i%2*468+6,270+i*76,1.5)}
+houses.forEach((h,i)=>house(h.x,194,i,h.left))
+for(let g of items)gift(g.x,g.y+3*Math.sin(t*4+g.i),1,g.i)
+if(target){oval(target.x,target.y,12,12,'#5091bb88');oval(target.x,target.y,6,6,white)}
+oval(p.x,p.y+23,28,7,'#36567844')
+hamster(p.x,p.y+2*Math.sin(t*12),.59,p.n,spin)
+burst=burst.filter(b=>t-b.t<.7)
+for(let b of burst)label(b.text,b.x,b.y-55*(t-b.t),20,red,5)
+box(10,711,460,44,22,'#18325a')
+label(p.n===7?'まんまる！ 7/7':'ほっぺ  '+p.n+' / 7',122,732,19,gold)
+label('お届け  '+(goal-items.length-p.n)+' / '+goal,349,732,19,white)
+}else{
+box(23,98,434,620,36,'#fff9e9f5')
+label(({room:'もちまるのおうち',help:'あそびかた',select:'ステージを選ぼう',dress:'きせかえ',pause:'ひとやすみ',lost:'時間切れ！',win:level===4?'クリスマスパーティー！':'お届け完了！'})[mode],240,163,31,red)
+if(mode==='room'){oval(240,338,163,18,'#c5e1fc');at(240,335,1.24,()=>house(0,0,0));ornaments(240,335,1.24);if(!unlocked)label('クリアすると飾りが増えるよ',240,361,16)}
+if(mode==='help')['矢印キー・WASDで移動','スマホは行きたい場所をタッチ','箱に近づくとほっぺに入るよ','7個集めると転がって加速！','家の数字はあと何個必要かだよ','3分以内に全部届けよう'].forEach((s,i)=>label(s,240,247+i*46,19))
+if(mode==='dress')hamster(240,310,1.6,3)
+if(mode==='win'||mode==='lost'){
+hamster(240,325+6*Math.sin(t*6),1.75,2)
+if(mode==='win'){label(hats[level+1]+'の衣装をゲット！',240,455,21);if(level===4){hamster(90,359,.85,3);hamster(390,359,.85,3)}}
+else label('お届けできた数  '+(goal-items.length-p.n)+' / '+goal,240,450,22)
+}
+if(mode==='pause')hamster(240,270,1,2)
+}
+for(let i=0;i<74;i++)oval((i*173+10*Math.sin(t+i))%480,(i*97+t*(15+i%30))%760,1+i%3,1+i%3,'#ffffff99')
+}
+function point(e){let r=canvas.getBoundingClientRect();target={x:(e.clientX-r.left)*480/r.width,y:(e.clientY-r.top)*760/r.height}}
+canvas.onpointerdown=e=>{if(mode==='play'){canvas.setPointerCapture(e.pointerId);point(e)}}
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))point(e)}
+canvas.onpointercancel=()=>target=null
+window.onkeydown=e=>{
+if(e.key==='Escape'){if(mode==='play')pause();else if(mode==='pause')play();else home();return}
+if(mode==='play'){keys[e.key]=true;target=null}}
+window.onkeyup=e=>keys[e.key]=false
+window.onblur=()=>{if(mode==='play')pause()}
+let last=0
+function frame(ms){let dt=Math.min(.05,(ms-last)/1000);last=ms;t+=dt;if(mode==='play')update(dt);draw();requestAnimationFrame(frame)}
+home();requestAnimationFrame(frame)
+</script>
+</html>
